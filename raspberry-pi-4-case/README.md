@@ -57,8 +57,23 @@ To open it, lift the lid at the small notch at the front, near the USB end.
 
 ![How it clicks together](images/how_it_clicks.png)
 
-## License
+## What you can and can't do
 
-[CC BY-NC-ND 4.0](../LICENSE): use, print and share non-commercially with credit to **TheRealBatBro**. Do not sell the files or prints, or share modified versions.
+> [!TIP]
+> **You may**
+>
+> ✅ Download and print the models for yourself<br>
+> ✅ Give prints away for free<br>
+> ✅ Share the original, unchanged files, as long as you credit **TheRealBatBro**, link to this repository and mention the license
+
+> [!CAUTION]
+> **You may not**
+>
+> ❌ Sell the files<br>
+> ❌ Sell prints, or offer them as part of a paid product or service<br>
+> ❌ Use the models commercially in any other way<br>
+> ❌ Share or publish modified versions or remixes
+
+This is a summary of the [CC BY-NC-ND 4.0 license](../LICENSE), and the license text is what applies.
 
 Raspberry Pi is a trademark of Raspberry Pi Ltd. This is an unofficial design.
