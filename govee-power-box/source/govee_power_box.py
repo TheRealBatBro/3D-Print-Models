@@ -6,11 +6,11 @@ wall; Z=0 is the back of the box. The wall plate sits behind it (Z<0).
     pip install build123d
     python govee_power_box.py                 # every part, STL + STEP
     python govee_power_box.py body door       # just these
-    python govee_power_box.py --clip 62 38    # click-in clip for a 62 x 38 brick
-    python govee_power_box.py --plug small 7  # rubber plug for a 7 mm cable
+    python govee_power_box.py --holder pro 62 38  # holder for a Pro brick 62 high, 38 deep
+    python govee_power_box.py --plug small 7      # rubber plug for a 7 mm cable
 
 The brick, splitter and cable sizes are PLACEHOLDERS: Govee does not publish
-them. Measure yours, then use --clip and --plug to get parts that fit.
+them. Measure yours, then use --holder and --plug to get parts that fit.
 """
 import sys
 from math import cos, pi, radians, sin, sqrt, tan
@@ -19,15 +19,21 @@ from pathlib import Path
 from build123d import *
 
 # ---- Box -------------------------------------------------------------------
-W, H, R = 224.0, 234.0, 22.0        # outside, without hinges and lugs
+W, H, R = 224.0, 234.0, 26.0        # outside, without hinges and lugs
 WALL, BACK = 3.2, 3.2
 RIM = 94.0                          # top of the body
 FRONT = 112.0                       # outside of the door
 FACE = 3.6
-LIP = 11.0                          # width of the sealing rim
+SOFT = 10.0                         # radius of the soft door edge
+# Seal, from the outside in: the door skirt overlaps the body, a rubber seal
+# with two lips sits on a flat ledge, and an upstand rises behind it.
+LIP = 12.5                          # width of the sealing rim
 STEP, STEP_Z = 2.4, 88.5            # the door skirt overlaps the body here
-GROOVE_C, GROOVE_W, GROOVE_D = 6.6, 4.2, 2.6
-GAP = 0.3                           # door land to rim when latched
+LEDGE = 92.8                        # the seal sits here; the door stops 1.5 mm above
+UPSTAND, UP_Z = 10.5, 98.0          # inner wall that water would have to climb
+CAVITY = 9.9                        # the hollow in the door, fits over the upstand
+GROOVE_C, GROOVE_W, GROOVE_D = 6.15, 3.2, 3.0
+GAP = 0.3
 HX, HY = W / 2, H / 2
 IX, IY = HX - WALL, HY - WALL
 
@@ -38,21 +44,23 @@ BOARD = (-97.0, 97.0, -86.0, 104.0)
 POSTS = [(-72, 92), (72, 92), (-90, -78), (90, -78)]
 
 # ---- Hinge, latch ----------------------------------------------------------
-AX, AZ, KR = -(HX + 4.5), RIM + 0.15, 4.6
+AX, AZ, KR = -(HX + 4.5), STEP_Z + 0.2, 4.6
 HINGES = (-68.0, 68.0)
-LATCHES = (45.0, -60.0)
-PIVOT_Z, PEG_Z, PIN_R = 80.0, 103.0, 3.0
+LATCHES = (50.0, -52.0)
+LATCH_W, LUG_W = 26.0, 8.6
+PX, PZ = HX + 5.6, 74.0             # latch pivot
+CATCH_Z = 97.6                      # ledge in the door that the latch hooks over
 
 # ---- Cable glands: bore, mouth, tube, thread, cap, flange ----------------
 GLANDS = {"small": dict(bore=22.0, mouth=26.5, tube=29.6, major=32.0, cap=38.0, flange=38.0),
           "mains": dict(bore=42.0, mouth=47.0, tube=50.6, major=53.0, cap=59.6, flange=60.0)}
-HOLES = [("small", -69.0, 61.0), ("small", -28.5, 61.0),   # lights
-         ("small", -69.0, 22.6), ("small", -28.5, 22.6),   # spare
-         ("mains", 57.5, 42.0)]
+HOLES = [("small", -67.5, 61.0), ("small", -27.5, 61.0),   # lights
+         ("small", -67.5, 22.6), ("small", -27.5, 22.6),   # spare
+         ("mains", 56.5, 42.0)]
 THREAD_P, THREAD_L, TAPER = 4.0, 13.0, 8.0
 
 # ---- Vents -----------------------------------------------------------------
-VENT_X, VENT_Z = 10.0, (26.0, 76.0)
+VENT_X, VENT_Z = 9.0, (26.0, 76.0)
 TRAP_Z = 62.0                       # rain traps end here
 TRAP = dict(skin=105.8, wall=95.8, wall_in=93.6, shield=83.6, shield_in=81.4,
             wall_top=101.0, shield_bot=76.0)
@@ -60,7 +68,7 @@ TRAP = dict(skin=105.8, wall=95.8, wall_in=93.6, shield=83.6, shield_in=81.4,
 # ---- Wall plate ------------------------------------------------------------
 PLATE_T, PLATE_GAP = 5.0, 0.5
 HOOKS = [(-60, 75), (60, 75), (-60, -25), (60, -25)]   # x, top of the dovetail
-LOCK = (10.0, -124.0)
+LOCK = (9.0, -124.0)
 
 # ---- Placeholder sizes -----------------------------------------------------
 BRICKS = {"pro": (60.0, 36.0), "lights2": (54.0, 33.0)}     # height, depth
@@ -71,6 +79,23 @@ def rr(inset, z0, z1, w=W, h=H, r=R):
     """Rounded box, inset from the outside of the case."""
     return Pos(0, 0, z0) * extrude(
         RectangleRounded(w - 2 * inset, h - 2 * inset, max(r - inset, 0.5)), z1 - z0)
+
+
+def soft(inset, z0, z1, edge, top=True, **k):
+    """Rounded box with a soft edge. The curve stops at 60 degrees, so it
+    prints cleanly with that side on the bed."""
+    e = edge * (1 - sin(pi / 3))
+    if top:
+        p = rr(inset, z0, z1 + e, **k)
+        p = fillet(p.faces().sort_by(Axis.Z)[-1].edges(), edge)
+        return p & rr(inset - 1, z0 - 1, z1, **k)
+    p = rr(inset, z0 - e, z1, **k)
+    p = fillet(p.faces().sort_by(Axis.Z)[0].edges(), edge)
+    return p & rr(inset - 1, z0, z1 + 1, **k)
+
+
+def ring(i0, i1, z0, z1):
+    return rr(i0, z0, z1) - rr(i1, z0 - 1, z1 + 1)
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -114,14 +139,12 @@ def one(p):
 # ---- Body ------------------------------------------------------------------
 def knuckle(y0, y1, body=True):
     """Hinge knuckle blended into the case at 45 degrees or steeper."""
-    a = [(AX + KR * cos(t * pi / 16), AZ + KR * sin(t * pi / 16)) for t in range(32)]
     s = -1 if body else 1
-    edge = AZ + s * 15
-    # tangent on the outside, down (or up) to the wall
+    edge = AZ + s * (15 if body else 13)
     t = radians(180 + 40) if body else radians(180 - 40)
     q = (AX + KR * cos(t), AZ + KR * sin(t))
-    web = [(-HX + 2.5, AZ + s * 0.4), (-HX + 2.5, edge), (-HX, edge), q, (AX, AZ)]
-    return prism_xz(a, y0, y1) + prism_xz(web, y0, y1)
+    web = [(-HX + 1.6, AZ + s * 0.4), (-HX + 1.6, edge), (-HX, edge), q, (AX, AZ)]
+    return cyl(KR, y1 - y0, (AX, y0, AZ), "y") + prism_xz(web, y0, y1)
 
 
 def trap(s):
@@ -161,19 +184,16 @@ def dovetail(x, top, length, grow=0.0):
 
 
 def body():
-    b = rr(0, 0, RIM)
-    b = chamfer(b.faces().sort_by(Axis.Z)[0].edges(), 1.2)
+    b = soft(0, 0, LEDGE, 8, top=False)
     b -= rr(WALL, BACK, RIM + 1)
     # sealing rim, carried by a 45 degree slope
-    z1 = RIM - 5.5
-    rim = rr(WALL - 0.4, z1 - (LIP - WALL), RIM)
+    z1 = 88.0
+    rim = rr(WALL - 0.4, z1 - (LIP - WALL), LEDGE)
     rim -= loft([Pos(0, 0, z1 - (LIP - WALL)) * RectangleRounded(2 * IX, 2 * IY, R - WALL),
                  Pos(0, 0, z1) * RectangleRounded(W - 2 * LIP, H - 2 * LIP, R - LIP)])
     rim -= rr(LIP, z1 - 0.01, RIM + 1)
     b += rim
-    # latch pivots
-    for y in LATCHES:
-        b += prism_xz([(IX + 1, 60), (IX, 60), (HX - LIP, 68), (HX - LIP, 88), (IX + 1, 88)], y - 10, y + 10)
+    b += ring(UPSTAND, LIP, LEDGE - 1, UP_Z)
     # rain traps
     for s in (-1, 1):
         b += trap(s)
@@ -191,7 +211,7 @@ def body():
     for x, top in HOOKS:
         b += box(x - 14, x + 14, top - 48, top + 4, BACK - 1, 11)
     # bottom vent: thicker wall with sockets for the mesh frame
-    b += box(VENT_X - 14.5, VENT_X + 14.5, -HY + 1, -IY + 3, BACK, 86)
+    b += box(VENT_X - 15.5, VENT_X + 15.5, -HY + 1, -IY + 3, BACK, 86)
     # wind lock lug
     lx, ly = LOCK
     b += box(lx - 12, lx + 12, ly - 6, -HY + 3, 0, 8)
@@ -209,83 +229,80 @@ def body():
         b -= box(x - 2.2, x + 2.2, -HY - 1, -IY + 4, *VENT_Z)
     for dx in (-12, 12):
         for z in (32, 70):
-            b -= cyl(1.6, 5, (VENT_X + dx, -IY + 3 - 4, z), "y")
+            b -= cyl(1.6, 6, (VENT_X + dx, -HY - 1, z), "y")
     b -= cyl(3.3, 10, (lx, ly, -1))
-    # overlap step (not along the hinge), gasket groove
-    ring = rr(-1, STEP_Z, RIM + 1) - rr(STEP, STEP_Z, RIM + 1)
-    b -= ring - box(-HX - 2, -HX + 23.5, -HY - 2, HY + 2, STEP_Z - 1, RIM + 2)
-    b -= rr(GROOVE_C - GROOVE_W / 2, RIM - GROOVE_D, RIM + 1) - rr(GROOVE_C + GROOVE_W / 2, RIM - GROOVE_D, RIM + 1)
-    for y in LATCHES:
-        b -= cyl(PIN_R + 0.1, 9, (HX - 9, y, PIVOT_Z), "x")
+    # overlap step, seal groove
+    b -= ring(-1, STEP, STEP_Z, RIM + 1)
+    b -= ring(GROOVE_C - GROOVE_W / 2, GROOVE_C + GROOVE_W / 2, LEDGE - GROOVE_D, LEDGE + 0.5)
     # hinge
     for y in HINGES:
         b -= cyl(KR + 0.6, 24, (AX, y - 12, AZ), "y")
         for a in (y - 22, y + 12):
-            b += knuckle(a, a + 10) - box(-HX, 0, -HY, HY, RIM, RIM + 10)
+            b += knuckle(a, a + 10) - box(-HX, 0, -HY, HY, STEP_Z, RIM + 10)
         b -= cyl(2.7, 60, (AX, y - 30, AZ), "y")
-    # padlock ear
-    b += prism_xz([(HX - 3, 66), (HX - 0.5, 66), (124, 78.5), (124, 99.5), (HX + 0.8, 99.5),
-                   (HX + 0.8, STEP_Z - 0.5), (HX - 3, STEP_Z - 0.5)], -10, -5)
-    b -= cyl(3.4, 8, (118.2, -11, 93), "y")
+    # latch lugs; the lowest one carries the padlock eye
+    lug = [(HX - 2, 76), (HX - 2, 61.9), (HX, 61.9), (PX + 3.25, PZ - 3.25), (PX, PZ), (PX, PZ + 4.6), (HX - 2, PZ + 4.6)]
+    for y in LATCHES:
+        for a in (y - LATCH_W / 2 - 0.4 - LUG_W, y + LATCH_W / 2 + 0.4):
+            b += prism_xz(lug, a, a + LUG_W) + cyl(4.6, LUG_W, (PX, a, PZ), "y")
+    a = LATCHES[1] - LATCH_W / 2 - 0.4
+    eye = prism_xz([(HX - 2, 87.5), (HX + 1, 87.5), (HX + 4.5, 91), (HX + 18, 91), (HX + 18, 81), (HX, 63), (HX - 2, 63)], a - 6, a)
+    b += fillet(eye.edges().filter_by(Axis.Y).group_by(Axis.X)[-1], 5)
+    b -= cyl(3.4, 12, (HX + 14.2, a - 9, 85.5), "y")
+    for y in LATCHES:
+        b -= cyl(2.7, 60, (PX, y - 30, PZ), "y")
     return one(b)
 
 
 # ---- Door ------------------------------------------------------------------
+def catch(y):
+    """Pocket for the latch hook. Its ledge has a small ridge to click over."""
+    z = CATCH_Z
+    pts = [(1, z + 0.2), (0, z + 0.2), (-0.4, z + 0.7), (-0.6, z + 0.7), (-1.3, z), (-4.2, z), (-4.2, 104.4), (1, 104.4)]
+    w = LATCH_W / 2 + 0.7
+    return prism_xz([(HX + a, b) for a, b in pts], y - w, y + w)
+
+
 def door():
-    d = rr(0, RIM + GAP, FRONT)
-    d = chamfer(d.faces().sort_by(Axis.Z)[-1].edges(), 2.4)
-    d -= rr(LIP, RIM, FRONT - FACE)
-    for x in (-50, 0, 50):              # stiffeners
-        d += box(x - 0.9, x + 0.9, -HY + LIP - 1, HY - LIP + 1, FRONT - FACE - 5, FRONT - FACE + 1)
-    skirt = rr(0, STEP_Z + 0.4, RIM + 1) - rr(STEP - 0.4, STEP_Z, RIM + 2)
-    d += skirt - box(-HX - 1, -HX + 24, -HY - 1, HY + 1, 0, RIM + GAP)
+    d = soft(0, STEP_Z + 0.4, FRONT, SOFT)
+    d -= rr(STEP - 0.4, STEP_Z, RIM + GAP)
+    hollow = rr(CAVITY, RIM, FRONT - FACE)
+    d -= fillet(hollow.faces().sort_by(Axis.Z)[-1].edges(), 6)
     for y in LATCHES:
-        d -= cyl(PIN_R + 0.1, 9, (HX - 9, y, PEG_Z), "x")
+        d -= catch(y)
     for y in HINGES:
         for a in (y - 22.5, y + 11.5):
             d -= cyl(KR + 0.6, 11, (AX, a, AZ), "y")
-        d += knuckle(y - 11.5, y + 11.5, body=False) - box(-HX, 0, -HY, HY, 0, RIM + GAP)
+        d += knuckle(y - 11.5, y + 11.5, body=False)
         d -= cyl(2.7, 60, (AX, y - 30, AZ), "y")
-    d += prism_xz([(HX - 4, FRONT - 3), (HX - 0.5, FRONT - 3), (124, 98.5), (124, 86.5), (HX + 0.8, 86.5),
-                   (HX + 0.8, RIM + 1), (HX - 4, RIM + 1)], -4.5, 0.5)
-    d -= cyl(3.4, 8, (118.2, -6, 93), "y")
     return one(d)
 
 
-def gasket():
-    """TPU: a foot for the groove and a thin lip that folds under the door."""
-    lo, hi = GROOVE_C - 1.9, GROOVE_C + 1.9
-    z = RIM - GROOVE_D
-    g = rr(lo, z, z + 2.4) - rr(hi, z, z + 2.4)
+def gasket(pressed=False):
+    """TPU seal: a foot for the groove and two thin lips, one leaning out and
+    one leaning in. The closed door folds both down by 1.1 mm."""
+    c, z = GROOVE_C, LEDGE
+    rise, run = (1.05, 2.55) if pressed else (2.2, 1.9)
     f = lambda i, q: Pos(0, 0, q) * RectangleRounded(W - 2 * i, H - 2 * i, R - i)
-    rise = 3.0
-    lip = loft([f(hi - 0.9, z + 2.2), f(hi - 0.9 - rise, z + 2.2 + rise)])
-    lip -= loft([f(hi, z + 2.19), f(hi - rise, z + 2.21 + rise)])
-    return one(g + lip)
+    cone = lambda i0, i1: loft([f(i0, z + 0.4), f(i1, z + 0.4 + rise)])
+    g = ring(c - 1.5, c + 1.5, z - GROOVE_D + 0.1, z + 0.4)
+    g += cone(c - 1.5, c - 1.5 - run) - cone(c - 0.6, c - 0.6 - run)
+    g += cone(c + 0.6, c + 0.6 + run) - cone(c + 1.5, c + 1.5 + run)
+    return one(g)
 
 
 # ---- Latch -----------------------------------------------------------------
 def latch():
-    """Cam hook, drawn flat. Origin is the pivot, +Y points at the door peg.
-
-    The slot closes in by 2 mm over 40 degrees: about 6 degrees of slope, so
-    it pulls the door in and cannot be pushed open from the inside."""
-    d = PEG_Z - PIVOT_Z
-    pol = lambda r, a: (r * sin(radians(a)), r * cos(radians(a)))
-    def cam(a):
-        # tight at about 8 degrees; the rest takes up play in the print
-        return d + PIN_R - 0.4 + 2.0 * max(a, 0) / 40
-    angs = list(range(-24, 49, 2))
-    band = [pol(cam(a), a) for a in angs] + [pol(d + PIN_R + 8.0, a) for a in reversed(angs)]
-    p = make_face(Polyline(*band, close=True))
-    spoke = [pol(0, 0)] + [pol(d + PIN_R + 4, a) for a in range(-24, -9, 2)]
-    p += make_face(Polyline(*spoke, close=True))
-    p += Circle(8.5)
-    tip = pol(36, -140)
-    p += make_hull((Circle(6).edges() + (Pos(*tip) * Circle(5.5)).edges()))
-    p -= Circle(PIN_R + 0.2)
-    p -= Pos(*pol(d, 0)) * Circle(PIN_R + 0.15) & Pos(*pol(d, 0)) * Pos(0, -6) * Rectangle(20, 12)
-    return one(extrude(p, 5))
+    """Flat latch in box coordinates, centred on Y=0. Its nose drops over a
+    ridge in the door, and the seal then holds it there."""
+    disc = lambda x, z, r: Pos(HX + x, z) * Circle(r)
+    link = lambda a, b: make_hull(disc(*a).edges() + disc(*b).edges())
+    knee = (7.6, 100.9, 2.3)
+    p = link((PX - HX, PZ, 4.8), knee) + link(knee, (10.6, 107.4, 1.6))
+    p += link(knee, (1.6, 101.1, 1.8)) + link((1.6, 101.1, 1.8), (-2.0, CATCH_Z - 0.25 + 1.7, 1.7))
+    p -= disc(PX - HX, PZ, 2.7)
+    s = extrude(p, LATCH_W)
+    return one(Pos(0, LATCH_W / 2, 0) * Rot(90, 0, 0) * s)
 
 
 def pin(r, length, head_r, head=2.4):
@@ -322,10 +339,10 @@ def slots():
 
 def board():
     x0, x1, y0, y1 = BOARD
-    b = Pos((x0 + x1) / 2, (y0 + y1) / 2) * RectangleRounded(x1 - x0, y1 - y0, 8)
+    b = Pos((x0 + x1) / 2, (y0 + y1) / 2) * Rectangle(x1 - x0, y1 - y0)
     for s in (-1, 1):                    # room for the rain traps
         b -= Pos(s * 95, 85) * Rectangle(30.5, 60)
-    b = extrude(b, BOARD_T)
+    b = extrude(fillet(b.vertices(), 5), BOARD_T)
     b -= extrude(Sketch() + [Pos(x, y) * SlotOverall(SLOT_H, SLOT_W, rotation=90) for x, y in slots()], BOARD_T)
     for x, y in POSTS:
         b -= cyl(3.2, BOARD_T + 2, (x, y, -1))
@@ -334,7 +351,7 @@ def board():
 
 def hook_profile(yc):
     """Hook for one slot centred on yc: goes in, then drops 7 mm. (y, z) points."""
-    n0, n1, tail = yc - 6.2, yc - 0.8, yc - 13.0
+    n0, n1, tail = yc - 6.2, yc - 0.8, yc - 12.0
     return [(n0, 1), (n1, 1), (n1, -8.6), (tail + 1.2, -8.6), (tail, -7.4), (tail, -5.4), (n0, -5.4)]
 
 
@@ -345,33 +362,69 @@ def holder(pts, width, hooks):
     return p
 
 
-def clip(h, d, shift=0.0, width=19):
-    """Click-in bracket for a brick h high and d deep; use two per brick.
+PLATE_W, PLATE_B = 134.0, 4.0
 
-    Origin is midway between its two hooks. The lower arm is stiff, the upper
-    one springs. Printed on its side, so the spring bends along the layers."""
-    a, b = shift - h / 2 - 0.3, shift + h / 2 + 0.3
-    lo, hi, z = a - 4.0, b + 2.8, 4.0
-    f = z + d + 0.4
-    pts = [(lo, 0), (hi, 0), (hi, f + 0.4), (hi - 1.6, f + 5.2), (b - 2.2, f + 1.8), (b - 2.2, f + 1.0), (b, f - 0.4),
-           (b, z), (a, z), (a, f), (a + 2.2, f + 1.0), (a + 2.2, f + 2.4), (a, f + 4.4), (lo, f + 4.4)]
-    lowest, highest = min(lo, -26), max(hi, 24)
-    p = holder(pts, width, (-20, 20))
-    p += box(0, width, lowest, highest, 0, z)
+
+def peg():
+    """Goes through a holder from the front and hooks into the pegboard."""
+    p = holder([(-12.0, 0), (-0.8, 0), (-0.8, 2.4), (2.0, 2.4), (2.0, 3.9), (-14.8, 3.9), (-14.8, 2.4), (-12.0, 2.4)], 4.4, ())
+    return one(p + prism_yz(hook_profile(0), 0, 4.4))
+
+
+def back_plate(y0, y1, pegs, window=True):
+    p = extrude(Pos(0, (y0 + y1) / 2) * RectangleRounded(PLATE_W, y1 - y0, 8), PLATE_B)
+    p = chamfer(p.faces().sort_by(Axis.Z)[-1].edges(), 0.8)
+    if window:
+        p -= extrude(Pos(0, (y0 + y1) / 2) * RectangleRounded(50, y1 - y0 - 24, 8), PLATE_B)
+    for x, y in pegs:
+        for s in (-1, 1):
+            p -= box(s * x - 2.5, s * x + 2.5, y - 12.3, y - 0.5, -1, 5)
+            p -= box(s * x - 2.5, s * x + 2.5, y - 15.1, y + 2.3, 2.3, 5)
+    return p
+
+
+# Peg positions, and where the middle of the brick sits, on the pegboard
+SPOTS = {"pro": ([(40, 10), (60, 30)], 15.0), "lights2": ([(40, -30), (60, -50)], -50.0)}
+
+
+def brick_holder(spot, h, d):
+    """Click-in holder: stiff fingers below, springy ones above."""
+    pegs, c = SPOTS[spot]
+    a, b, f = c - h / 2 - 0.3, c + h / 2 + 0.3, PLATE_B + d + 0.4
+    p = back_plate(a - 4, b + 2.8, pegs)
+    low = [(a - 4, 1), (a, 1), (a, f), (a + 2.2, f + 1.8), (a + 2.2, f + 2.6), (a, f + 4.6), (a - 4, f + 4.6)]
+    top = [(b, 1), (b, f), (b - 2.2, f + 1.8), (b - 2.2, f + 2.6), (b + 0.6, f + 5.6), (b + 2.8, f + 5.6), (b + 2.8, 1)]
+    for x in (-46, 46):
+        for q in (low, top):
+            p += prism_yz(q, x - 13, x + 13)
     return one(p)
 
 
-def strap(width=30):
-    """Shelf bracket for anything up to 46 mm deep, held by 20 mm velcro."""
-    lo, hi, z, dp = -20.0, 36.0, 5.0, 46.0
-    pts = [(lo, 0), (hi, 0), (hi, z), (lo + 4, z), (lo + 4, z + dp), (lo + 8, z + dp + 1.5),
-           (lo + 8, z + dp + 4), (lo, z + dp + 4)]
-    p = holder(pts, width, (-20, 20))
-    p += box(0, 4.4, -26, lo + 1, 0, 3.6)
-    for y in (31, lo + 6.5):
-        p -= box(6.5, 27.5, y - 2, y + 2, -1, z + 1)
-    p -= box(6.5, width + 1, lo + 5, 32, -1, 1.8)
+def velcro_holder():
+    """Fits any brick up to 46 mm deep, in either brick position."""
+    pegs = [(x, y - SPOTS[k][1] + h / 2) for k, h in (("pro", 60), ("lights2", 54)) for x, y in SPOTS[k][0]]
+    return tray(pegs, 62, 46)
+
+
+def tray(pegs, h, d):
+    """Shelf with a front edge and slots for a 20 mm velcro strap. Y=0 is the
+    top of the shelf."""
+    p = back_plate(-3.6, h, pegs, window=False)
+    p += prism_yz([(-3.6, 1), (0, 1), (0, PLATE_B + d), (3, PLATE_B + d + 3), (3, PLATE_B + d + 5), (-3.6, PLATE_B + d + 5)], -52, 52)
+    for x in (-52, 52):                  # side cheeks
+        p += prism_yz([(-3.6, 1), (16, 1), (16, 12), (3, PLATE_B + d + 5), (-3.6, PLATE_B + d + 5)], x - 1.5, x + 1.5)
+    for y in (4, h - 9):
+        p -= extrude(Pos(0, y + 2) * RectangleRounded(23, 4, 1.5), PLATE_B)
+    for x in (-26, 26):
+        p -= extrude(Pos(x, h / 2) * RectangleRounded(15, h - 20, 6), PLATE_B)
     return one(p)
+
+
+SPLIT_Y = 54.0                          # shelf of the splitter tray
+
+
+def splitter_tray():
+    return tray([(60, 70 - SPLIT_Y), (40, 90 - SPLIT_Y)], 44, 46)
 
 
 def cable_clip():
@@ -437,9 +490,10 @@ def cap(kind):
     depth = THREAD_L + 3 + 0.4 + 2.2
     L = depth + 2.6
     p = cyl(g["cap"] / 2, L, (0, 0, 0))
-    p = chamfer(p.edges().group_by(Axis.Z)[0], 1.0)
-    for i in range(12):
-        p -= Pos(0, 0, -1) * Rot(0, 0, 30 * i) * cyl(2.2, L + 2, (g["cap"] / 2 + 1.1, 0, 0))
+    p = Pos(0, 0, -0.47) * cyl(g["cap"] / 2, L + 0.47, (0, 0, 0))
+    p = fillet(p.edges().group_by(Axis.Z)[0], 3.5) & cyl(99, L, (0, 0, 0))
+    for i in range(16):                  # soft grip
+        p -= Rot(0, 0, 22.5 * i) * cyl(3.4, L, (g["cap"] / 2 + 2.7, 0, 4))
     p -= cyl(g["major"] / 2 + c, L, (0, 0, 2.6))
     p -= cyl(g["bore"] / 2 + 0.6, 9, (0, 0, -1))
     t = thread(g["major"] / 2 + c, g["tube"] / 2 + c + 0.1, THREAD_L - 3)
@@ -468,16 +522,15 @@ def washer(kind):
 
 # ---- Insect mesh frames ----------------------------------------------------
 def mesh_bottom():
-    """Pins press into the bottom wall and trap the mesh. Drawn frame down."""
-    z0, z1 = VENT_Z[0] - 2.5, VENT_Z[1] + 2.5
-    c = (z0 + z1) / 2
-    f = box(-14, 14, z0 - c, z1 - c, 0, 2)
+    """Vent cover, pressed on from below with the mesh under it. Face down."""
+    c = (VENT_Z[0] + VENT_Z[1]) / 2
+    f = soft(0, 0, 2.6, 2.5, top=False, w=31, h=57, r=7)
     for i in range(4):
         x = 6.6 * (i - 1.5)
-        f -= box(x - 2.2, x + 2.2, VENT_Z[0] - c, VENT_Z[1] - c, -1, 3)
+        f -= Pos(x, 0, 0) * extrude(SlotOverall(VENT_Z[1] - VENT_Z[0], 4.4, rotation=90), 3)
     for dx in (-12, 12):
         for z in (32, 70):
-            f += Pos(dx, z - c, 0) * Cylinder(1.55, 5.4, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            f += Pos(dx, z - c, 2) * Cylinder(1.55, 5.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return one(f)
 
 
@@ -493,26 +546,25 @@ def mesh_side():
     return one(p)
 
 
-SHIFT = {"pro": 5.0, "lights2": 0.0}
 PARTS = {
     "body": body, "door": lambda: door(), "gasket_tpu": gasket, "wall_plate": plate, "pegboard": board,
-    "latch": latch, "latch_pin": lambda: pin(PIN_R, 14.4, 5.0), "hinge_pin": lambda: pin(2.5, 45, 4.4),
-    "lock_pin": lock_pin, "strap_bracket": strap, "cable_clip": cable_clip,
-    "clip_pro_60x36": lambda: clip(*BRICKS["pro"], SHIFT["pro"]),
-    "clip_lights2_54x33": lambda: clip(*BRICKS["lights2"], SHIFT["lights2"]),
+    "latch": latch, "hinge_pin": lambda: pin(2.5, 45, 4.4), "lock_pin": lock_pin,
+    "peg": peg, "cable_clip": cable_clip, "splitter_tray": splitter_tray, "velcro_holder": velcro_holder,
+    "holder_pro_60x36": lambda: brick_holder("pro", *BRICKS["pro"]),
+    "holder_lights2_54x33": lambda: brick_holder("lights2", *BRICKS["lights2"]),
     "gland_small": lambda: gland("small"), "gland_mains": lambda: gland("mains"),
     "cap_small": lambda: cap("small"), "cap_mains": lambda: cap("mains"),
     "plug_small_6mm_tpu": lambda: plug("small"), "plug_mains_8mm_tpu": lambda: plug("mains"),
     "plug_small_blank_tpu": lambda: plug("small", 0),
     "washer_small_tpu": lambda: washer("small"), "washer_mains_tpu": lambda: washer("mains"),
-    "mesh_frame_bottom": mesh_bottom, "mesh_frame_side": mesh_side,
+    "vent_cover": mesh_bottom, "mesh_frame_side": mesh_side,
 }
 # How each part lies on the print bed
-TURN = {"door": Rot(180, 0, 0), "strap_bracket": Rot(0, -90, 0), "cable_clip": Rot(0, -90, 0)}
+TURN = {"door": Rot(180, 0, 0), "latch": Rot(90, 0, 0), "peg": Rot(0, -90, 0), "cable_clip": Rot(0, -90, 0)}
 
 
 def printable(name, p):
-    r = TURN.get(name) or (Rot(0, -90, 0) if name.startswith("clip_") else None)
+    r = TURN.get(name)
     p = r * p if r else p
     b = p.bounding_box()
     return Pos(-b.center().X, -b.center().Y, -b.min.Z) * p
@@ -522,7 +574,7 @@ def save(name, p, folder):
     for sub in ("stl", "step"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
     p = printable(name, p)
-    export_stl(p, str(folder / "stl" / f"{name}.stl"), tolerance=0.03, angular_tolerance=0.15)
+    export_stl(p, str(folder / "stl" / f"{name}.stl"), tolerance=0.02, angular_tolerance=0.08)
     export_step(p, str(folder / "step" / f"{name}.step"))
     b = p.bounding_box().size
     print(f"{name}: {b.X:.1f} x {b.Y:.1f} x {b.Z:.1f} mm")
@@ -532,9 +584,9 @@ if __name__ == "__main__":
     here = Path(__file__).resolve().parent
     out = here.parent if here.name == "source" else here
     a = sys.argv[1:]
-    if a[:1] == ["--clip"]:
-        h, d = float(a[1]), float(a[2])
-        save(f"clip_custom_{h:g}x{d:g}", clip(h, d), out)
+    if a[:1] == ["--holder"]:
+        h, d = float(a[2]), float(a[3])
+        save(f"holder_{a[1]}_{h:g}x{d:g}", brick_holder(a[1], h, d), out)
     elif a[:1] == ["--plug"]:
         save(f"plug_{a[1]}_{float(a[2]):g}mm_tpu", plug(a[1], float(a[2])), out)
     else:

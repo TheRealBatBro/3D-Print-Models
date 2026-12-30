@@ -42,7 +42,7 @@ You need the base and one lid. Tap a tile to open its print file.
 
 <a href="govee-power-box/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/open_still.webp"><img src="govee-power-box/images/animated/open.webp" width="100%" alt="The wall box opening to show two power bricks and a splitter on a pegboard, then closing again"></picture></a>
 
-A wall box for the power bricks of two Govee Permanent Outdoor Lights sets. One mains cable goes in and two light cables come out. Bricks click onto a pegboard, so you can move everything around. Rain traps and insect mesh protect the vents.
+A wall box for the power bricks of two Govee Permanent Outdoor Lights sets. One mains cable goes in and two light cables come out. Bricks click onto a pegboard, so you can move everything around. A rubber seal with two lips runs all the way round the door, and rain traps and insect mesh protect the vents.
 
 <p align="center">
 <a href="govee-power-box/govee_power_box_bambu_P1S.3mf"><img src="assets/btn-bambu.svg" height="48" alt="Download the Bambu Studio file"></a>
@@ -55,12 +55,12 @@ A wall box for the power bricks of two Govee Permanent Outdoor Lights sets. One 
 Tap a tile to open its print file.
 
 <p align="center">
-<a href="govee-power-box/stl/clip_pro_60x36.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/clip_still.webp"><img src="govee-power-box/images/animated/clip.webp" width="172" alt="Click clip, holds one power brick"></picture></a>
-<a href="govee-power-box/stl/strap_bracket.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/strap_still.webp"><img src="govee-power-box/images/animated/strap.webp" width="172" alt="Velcro bracket, fits any brick"></picture></a>
+<a href="govee-power-box/stl/holder_pro_60x36.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/holder_still.webp"><img src="govee-power-box/images/animated/holder.webp" width="172" alt="Brick holder, one power brick clicks in"></picture></a>
+<a href="govee-power-box/stl/splitter_tray.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/tray_still.webp"><img src="govee-power-box/images/animated/tray.webp" width="172" alt="Tray for the splitter, held by velcro"></picture></a>
 <a href="govee-power-box/stl/pegboard.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/board_still.webp"><img src="govee-power-box/images/animated/board.webp" width="172" alt="Pegboard"></picture></a>
-<a href="govee-power-box/stl/latch.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/latch_still.webp"><img src="govee-power-box/images/animated/latch.webp" width="172" alt="Latch that pulls the door tight"></picture></a>
+<a href="govee-power-box/stl/latch.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/latch_still.webp"><img src="govee-power-box/images/animated/latch.webp" width="172" alt="Latch that clicks shut"></picture></a>
 <a href="govee-power-box/stl/gland_small.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/gland_still.webp"><img src="govee-power-box/images/animated/gland.webp" width="172" alt="Cable gland that closes around the cable"></picture></a>
-<a href="govee-power-box/stl/gasket_tpu.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/seal_still.webp"><img src="govee-power-box/images/animated/seal.webp" width="172" alt="Rubber door seal, printed in TPU"></picture></a>
+<a href="govee-power-box/stl/gasket_tpu.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/seal_still.webp"><img src="govee-power-box/images/animated/seal.webp" width="172" alt="Rubber door seal with two lips"></picture></a>
 <a href="govee-power-box/stl/wall_plate.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/plate_still.webp"><img src="govee-power-box/images/animated/plate.webp" width="172" alt="Wall plate for screws or velcro"></picture></a>
 <a href="govee-power-box/govee_power_box_bambu_P1S.3mf"><img src="assets/tile-all.svg" width="172" alt="All parts in one Bambu Studio file"></a>
 </p>
