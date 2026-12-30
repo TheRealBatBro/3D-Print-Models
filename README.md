@@ -38,6 +38,36 @@ You need the base and one lid. Tap a tile to open its print file.
 > [!NOTE]
 > This case is checked in CAD and slices cleanly, but hasn't been test-printed yet. Print the base first and try your Pi in it.
 
+## Govee power box
+
+<a href="govee-power-box/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/open_still.webp"><img src="govee-power-box/images/animated/open.webp" width="100%" alt="The wall box opening to show two power bricks and a splitter on a pegboard, then closing again"></picture></a>
+
+A wall box for the power bricks of two Govee Permanent Outdoor Lights sets. One mains cable goes in and two light cables come out. Bricks click onto a pegboard, so you can move everything around. Rain traps and insect mesh protect the vents.
+
+<p align="center">
+<a href="govee-power-box/govee_power_box_bambu_P1S.3mf"><img src="assets/btn-bambu.svg" height="48" alt="Download the Bambu Studio file"></a>
+<a href="govee-power-box/stl/"><img src="assets/btn-stl.svg" height="48" alt="All STL files"></a>
+<a href="govee-power-box/#printing"><img src="assets/btn-guide.svg" height="48" alt="Print and assembly guide"></a>
+</p>
+
+### What's inside
+
+Tap a tile to open its print file.
+
+<p align="center">
+<a href="govee-power-box/stl/clip_pro_60x36.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/clip_still.webp"><img src="govee-power-box/images/animated/clip.webp" width="172" alt="Click clip, holds one power brick"></picture></a>
+<a href="govee-power-box/stl/strap_bracket.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/strap_still.webp"><img src="govee-power-box/images/animated/strap.webp" width="172" alt="Velcro bracket, fits any brick"></picture></a>
+<a href="govee-power-box/stl/pegboard.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/board_still.webp"><img src="govee-power-box/images/animated/board.webp" width="172" alt="Pegboard"></picture></a>
+<a href="govee-power-box/stl/latch.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/latch_still.webp"><img src="govee-power-box/images/animated/latch.webp" width="172" alt="Latch that pulls the door tight"></picture></a>
+<a href="govee-power-box/stl/gland_small.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/gland_still.webp"><img src="govee-power-box/images/animated/gland.webp" width="172" alt="Cable gland that closes around the cable"></picture></a>
+<a href="govee-power-box/stl/gasket_tpu.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/seal_still.webp"><img src="govee-power-box/images/animated/seal.webp" width="172" alt="Rubber door seal, printed in TPU"></picture></a>
+<a href="govee-power-box/stl/wall_plate.stl"><picture><source media="(prefers-reduced-motion: reduce)" srcset="govee-power-box/images/animated/plate_still.webp"><img src="govee-power-box/images/animated/plate.webp" width="172" alt="Wall plate for screws or velcro"></picture></a>
+<a href="govee-power-box/govee_power_box_bambu_P1S.3mf"><img src="assets/tile-all.svg" width="172" alt="All parts in one Bambu Studio file"></a>
+</p>
+
+> [!WARNING]
+> This box is checked in CAD and slices cleanly, but hasn't been test-printed or tested in rain. The brick, splitter and cable sizes are placeholders, so [measure yours first](govee-power-box/#measure-first). It holds mains power, so read the [safety notes](govee-power-box/#safety) before you use it.
+
 ## What you can and can't do
 
 These rules cover every model in this repository.
@@ -63,4 +93,4 @@ This is a summary of the [CC BY-NC-ND 4.0 license](LICENSE), and the license tex
 
 ---
 
-<p align="center"><sub>Designed by TheRealBatBro. Raspberry Pi is a trademark of Raspberry Pi Ltd. This is an independent project.</sub></p>
+<p align="center"><sub>Designed by TheRealBatBro. Raspberry Pi is a trademark of Raspberry Pi Ltd. Govee is a trademark of its owner. This is an independent project.</sub></p>
