@@ -8,9 +8,10 @@ Models I've designed for 3D printing. Each model has its own folder with print f
 
 ## License
 
-[CC BY-ND 4.0](LICENSE) (Creative Commons Attribution-NoDerivatives)
+[CC BY-NC-ND 4.0](LICENSE) (Creative Commons Attribution-NonCommercial-NoDerivatives)
 
-- **You may** download, print, use and share these models, including commercially, as long as you credit **TheRealBatBro** and link to this repository.
+- **You may** download, print, use and share these models for non-commercial purposes, as long as you credit **TheRealBatBro** and link to this repository.
+- **You may not** use them commercially, which includes selling the files or prints.
 - **You may not** share modified versions.
 
 This is a summary. The [license text](LICENSE) is what applies.

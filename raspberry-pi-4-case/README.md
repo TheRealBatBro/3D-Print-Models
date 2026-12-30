@@ -59,6 +59,6 @@ To open it, lift the lid at the small notch at the front, near the USB end.
 
 ## License
 
-[CC BY-ND 4.0](../LICENSE): use, print and share with credit to **TheRealBatBro**, but do not share modified versions.
+[CC BY-NC-ND 4.0](../LICENSE): use, print and share non-commercially with credit to **TheRealBatBro**. Do not sell the files or prints, or share modified versions.
 
 Raspberry Pi is a trademark of Raspberry Pi Ltd. This is an unofficial design.
